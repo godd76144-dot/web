@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>資三乙 33050226 陳浡丞 聖誕節倒數計時</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Noto Sans TC', sans-serif;
+    background: linear-gradient(180deg, #070f1f 0%, #0d1d38 52%, #193259 84%, #dceaf7 84%, #ffffff 100%);
+    color: #fff;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+  .font-num { font-family: 'Fredoka', 'Noto Sans TC', sans-serif; }
+  .glass {
+    background: rgba(11, 24, 48, 0.58);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+  .gold {
+    color: #ffd166;
+    text-shadow: 0 0 12px rgba(255, 209, 102, 0.55);
+  }
+  @keyframes tw {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+  }
+  .tw { animation: tw 2s infinite ease-in-out; }
+</style>
+</head>
+<body class="antialiased">
+
+<!-- 全螢幕互動遊戲與背景飄雪畫布 -->
+<canvas id="gameCanvas" class="fixed inset-0 w-screen h-screen block cursor-crosshair z-0"></canvas>
+
+<!-- 頂部裝飾燈串（不阻擋點擊） -->
+<div class="fixed top-0 inset-x-0 z-10 flex justify-around py-1.5 pointer-events-none">
+  <span class="w-2 h-2 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444] tw"></span>
+  <span class="w-2 h-2 rounded-full bg-amber-300 shadow-[0_0_8px_#ffd166] tw" style="animation-delay:.4s"></span>
+  <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] tw" style="animation-delay:.8s"></span>
+  <span class="w-2 h-2 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444] tw" style="animation-delay:.2s"></span>
+  <span class="w-2 h-2 rounded-full bg-amber-300 shadow-[0_0_8px_#ffd166] tw" style="animation-delay:1s"></span>
+  <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] tw hidden sm:block"></span>
+  <span class="w-2 h-2 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444] tw hidden sm:block" style="animation-delay:.6s"></span>
+  <span class="w-2 h-2 rounded-full bg-amber-300 shadow-[0_0_8px_#ffd166] tw hidden md:block" style="animation-delay:1.2s"></span>
+</div>
+
+<!-- 頂端置中：精緻版半透明玻璃擬態「聖誕節倒數計時器」(pointer-events-none 不阻擋開砲) -->
+<header class="fixed top-4 left-1/2 -translate-x-1/2 z-20 pointer-events-none w-[calc(100%-1.5rem)] max-w-xs sm:max-w-sm">
+  <div class="glass rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 text-center">
+    <div class="text-[11px] sm:text-xs text-emerald-200 font-medium tracking-wide mb-1.5">
+      🎄 資三乙 33050226 陳浡丞 聖誕節倒數計時
+    </div>
+    <div class="text-[10px] sm:text-[11px] text-slate-300/90 mb-1.5">
+      距離 <span id="yr" class="gold font-bold"></span> 聖誕節還有
+    </div>
+    <div id="cdBox" class="grid grid-cols-4 gap-1.5 sm:gap-2">
+      <div class="bg-[#071124]/65 rounded-xl py-1 px-1 border border-white/10">
+        <div id="d" class="font-num text-lg sm:text-xl font-bold gold leading-tight">00</div>
+        <div class="text-[10px] text-slate-300">天</div>
+      </div>
+      <div class="bg-[#071124]/65 rounded-xl py-1 px-1 border border-white/10">
+        <div id="h" class="font-num text-lg sm:text-xl font-bold leading-tight">00</div>
+        <div class="text-[10px] text-slate-300">時</div>
+      </div>
+      <div class="bg-[#071124]/65 rounded-xl py-1 px-1 border border-white/10">
+        <div id="m" class="font-num text-lg sm:text-xl font-bold leading-tight">00</div>
+        <div class="text-[10px] text-slate-300">分</div>
+      </div>
+      <div class="bg-[#071124]/65 rounded-xl py-1 px-1 border border-white/10">
+        <div id="s" class="font-num text-lg sm:text-xl font-bold text-red-400 leading-tight">00</div>
+        <div class="text-[10px] text-slate-300">秒</div>
+      </div>
+    </div>
+    <div id="xmasHi" class="hidden py-1.5 px-2 rounded-xl bg-gradient-to-r from-red-900/50 via-emerald-900/55 to-red-900/50 border border-amber-300/60">
+      <div class="text-sm sm:text-base font-black gold">🎅 聖誕快樂！Merry Christmas!</div>
+    </div>
+  </div>
+
+  <!-- 5 秒 ×2 雙倍分數金色倒數進度條（擊中 🧒 時顯示） -->
+  <div id="buff" class="hidden mt-2 mx-auto w-[92%] max-w-[260px] glass border-amber-300/80 rounded-full px-3 py-1.5 shadow-[0_0_16px_rgba(255,209,102,0.5)]">
+    <div class="flex justify-between items-center text-[11px] font-bold text-amber-300 mb-1">
+      <span>✨ ×2 雙倍分數中！</span>
+      <span id="buffT" class="font-num">5.0s</span>
+    </div>
+    <div class="w-full h-1.5 bg-slate-900/80 rounded-full overflow-hidden">
+      <div id="buffF" class="h-full bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-400 rounded-full"></div>
+    </div>
+  </div>
+</header>
+
+<!-- 右上角：精簡分數、最高分、連擊與音效開關 -->
+<aside class="fixed top-4 right-3 sm:right-4 z-30 flex flex-col items-end gap-2">
+  <button id="sndBtn" type="button" class="glass hover:bg-white/15 active:scale-95 transition rounded-xl px-3 py-1.5 text-xs font-medium cursor-pointer flex items-center gap-1.5">
+    <span id="sndIcon">🔇</span><span id="sndTxt">音效</span>
+  </button>
+
+  <div class="glass rounded-2xl px-3 py-2 text-right pointer-events-none min-w-[96px] sm:min-w-[112px]">
+    <div class="flex items-center justify-between gap-3 text-xs">
+      <span class="text-slate-300">分數</span>
+      <span id="sc" class="font-num text-base sm:text-lg font-bold gold leading-none">0</span>
+    </div>
+    <div class="flex items-center justify-between gap-3 text-[11px] mt-1">
+      <span class="text-slate-400">最高</span>
+      <span id="bs" class="font-num font-bold text-emerald-300 leading-none">0</span>
+    </div>
+    <div class="flex items-center justify-between gap-3 text-[11px] mt-1">
+      <span class="text-slate-400">連擊</span>
+      <span id="cb" class="font-num font-bold text-red-400 leading-none">x0</span>
+    </div>
+  </div>
+</aside>
+
+<!-- 左下角：迷你圖例與操作提示（不阻擋點擊） -->
+<div class="fixed bottom-3 left-3 z-20 pointer-events-none hidden sm:flex items-center gap-2.5 glass rounded-xl px-3 py-1.5 text-[11px] text-slate-200">
+  <span>🎁 <b class="gold font-num">+10</b></span>
+  <span>🦌 <b class="text-emerald-300 font-num">+20</b></span>
+  <span>🎅 <b class="text-red-300 font-num">+50</b></span>
+  <span>🧒 <b class="text-amber-300">×2(5s)</b></span>
+  <span class="text-slate-400 border-l border-white/15 pl-2">點擊或空白鍵發射</span>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+
+/* 1. 聖誕節倒數計時器（自動計算至下一個 12/25 00:00） */
+(() => {
+  const upd = () => {
+    const now = new Date();
+    const y = now.getFullYear(), m = now.getMonth(), dt = now.getDate();
+    const isXmas = (m === 11 && dt === 25);
+    $('cdBox').classList.toggle('hidden', isXmas);
+    $('xmasHi').classList.toggle('hidden', !isXmas);
+
+    const ty = (m === 11 && dt > 25) ? y + 1 : y;
+    $('yr').textContent = ty;
+    if (isXmas) return;
+
+    const target = new Date(ty, 11, 25, 0, 0, 0);
+    const diff = Math.max(0, target - now);
+    $('d').textContent = pad(Math.floor(diff / 86400000));
+    $('h').textContent = pad(Math.floor((diff / 3600000) % 24));
+    $('m').textContent = pad(Math.floor((diff / 60000) % 60));
+    $('s').textContent = pad(Math.floor((diff / 1000) % 60));
+  };
+  upd();
+  setInterval(upd, 1000);
+})();
+
+/* 2. Web Audio API 合成音效（預設靜音，點擊右上角開啟） */
+const sfx = {
+  on: false,
+  ctx: null,
+  init() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+  },
+  tone(freq, type, dur, vol = 0.09, delay = 0) {
+    if (!this.on) return;
+    this.init();
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime + delay;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g);
+    g.connect(this.ctx.destination);
+    o.start(t);
+    o.stop(t + dur);
+  },
+  shoot() {
+    if (!this.on) return;
+    this.init();
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(420, t);
+    o.frequency.exponentialRampToValueAtTime(140, t + 0.14);
+    g.gain.setValueAtTime(0.09, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+    o.connect(g);
+    g.connect(this.ctx.destination);
+    o.start(t);
+    o.stop(t + 0.16);
+  },
+  hit(combo) {
+    const boost = Math.min(combo * 22, 240);
+    this.tone(660 + boost, 'sine', 0.12, 0.09);
+    this.tone(990 + boost, 'sine', 0.18, 0.08, 0.05);
+  },
+  buff() {
+    [880, 1174.66, 1567.98].forEach((n, i) => this.tone(n, 'sine', 0.2, 0.1, i * 0.07));
+  },
+  miss() {
+    if (!this.on) return;
+    this.init();
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(240, t);
+    o.frequency.exponentialRampToValueAtTime(110, t + 0.18);
+    g.gain.setValueAtTime(0.07, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
+    o.connect(g);
+    g.connect(this.ctx.destination);
+    o.start(t);
+    o.stop(t + 0.2);
+  }
+};
+
+$('sndBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  sfx.on = !sfx.on;
+  if (sfx.on) sfx.tone(783.99, 'sine', 0.12, 0.08);
+  $('sndIcon').textContent = sfx.on ? '🔊' : '🔇';
+});
+
+/* 3. 全螢幕雪球砲台大作戰引擎（目標上限 40 個、開場 20 個） */
+(() => {
+  const canvas = $('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const STORE_KEY = 'xmas_cannon_best_score';
+
+  const MAX_TARGETS = 40;   // 同時在畫面上的目標上限
+  const INIT_TARGETS = 20;  // 開場直接生成的目標數量
+
+  const TYPES = {
+    gift:  { e: '🎁', p: 10, r: 24, spd: [95, 165],  y: [0.34, 0.72], wave: 5 },
+    deer:  { e: '🦌', p: 20, r: 23, spd: [155, 245], y: [0.24, 0.64], wave: 18 },
+    santa: { e: '🎅', p: 50, r: 22, spd: [220, 320], y: [0.14, 0.38], wave: 10 },
+    kid:   { e: '🧒', p: 0,  r: 23, spd: [140, 210], y: [0.30, 0.68], wave: 15 }
+  };
+
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  let stars = [];
+  let snow = [];
+  let targets = [];
+  let balls = [];
+  let particles = [];
+  let floaters = [];
+
+  const cannon = { x: W / 2, y: H * 0.88, angle: -Math.PI / 2, recoil: 0, len: 56 };
+  const aim = { x: W / 2, y: H * 0.35 };
+
+  let score = 0;
+  let best = Number(localStorage.getItem(STORE_KEY)) || 0;
+  let combo = 0;
+  let comboTimer = 0;
+  let buffTimer = 0;   // 5 秒 ×2 雙倍分數
+  let spawnTimer = 0;
+  let fireCd = 0;
+  let lastTime = performance.now();
+
+  $('bs').textContent = best;
+
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    cannon.x = W / 2;
+    cannon.y = H * 0.88;
+
+    stars = Array.from({ length: 55 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H * 0.78,
+      r: Math.random() * 1.6 + 0.6,
+      p: Math.random() * Math.PI * 2
+    }));
+
+    snow = Array.from({ length: Math.min(80, Math.floor(W / 16)) }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: Math.random() * 2.4 + 1.0,
+      vy: Math.random() * 38 + 20,
+      p: Math.random() * Math.PI * 2
+    }));
+  }
+
+  function updateHud() {
+    $('sc').textContent = score;
+    $('bs').textContent = best;
+    $('cb').textContent = 'x' + combo;
+
+    const showBuff = buffTimer > 0;
+    $('buff').classList.toggle('hidden', !showBuff);
+    if (showBuff) {
+      $('buffT').textContent = buffTimer.toFixed(1) + 's';
+      $('buffF').style.width = `${Math.max(0, Math.min(100, (buffTimer / 5) * 100))}%`;
+    }
+  }
+
+  function pickType() {
+    const r = Math.random();
+    if (r > 0.84) return 'santa';
+    if (r > 0.68) return 'kid';
+    if (r > 0.36) return 'deer';
+    return 'gift';
+  }
+
+  function spawnTarget(randomX = false) {
+    if (targets.length >= MAX_TARGETS) return;
+    const key = pickType();
+    const cfg = TYPES[key];
+    const fromLeft = Math.random() < 0.5;
+    const speedScale = Math.max(0.75, Math.min(1.25, W / 900));
+    const speed = (cfg.spd[0] + Math.random() * (cfg.spd[1] - cfg.spd[0])) * speedScale;
+    const baseY = H * (cfg.y[0] + Math.random() * (cfg.y[1] - cfg.y[0]));
+    const startX = randomX ? Math.random() * W : (fromLeft ? -36 - Math.random() * 40 : W + 36 + Math.random() * 40);
+
+    targets.push({
+      key,
+      e: cfg.e,
+      p: cfg.p,
+      r: cfg.r,
+      x: startX,
+      y: baseY,
+      baseY,
+      vx: (fromLeft ? 1 : -1) * speed,
+      wave: cfg.wave,
+      freq: 2.0 + Math.random() * 1.8,
+      phase: Math.random() * Math.PI * 2
+    });
+  }
+
+  function setAim(clientX, clientY) {
+    aim.x = clientX;
+    aim.y = clientY;
+    let a = Math.atan2(aim.y - cannon.y, aim.x - cannon.x);
+    if (a > 0) a = aim.x >= cannon.x ? -0.18 : -Math.PI + 0.18;
+    cannon.angle = Math.max(-Math.PI + 0.16, Math.min(-0.16, a));
+  }
+
+  function burst(x, y, mode) {
+    const pal = mode === 'rainbow'
+      ? ['#ffd166', '#f472b6', '#34d399', '#60a5fa', '#ffffff']
+      : mode === 'gold'
+      ? ['#ffd166', '#ff9f1c', '#ffffff']
+      : ['#ffffff', '#bae6fd', '#ffd166'];
+
+    const count = mode === 'rainbow' ? 20 : 12;
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = Math.random() * 160 + 50;
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * s,
+        vy: Math.sin(a) * s - 35,
+        r: Math.random() * 4.2 + 2.2,
+        col: pal[i % pal.length],
+        life: 0.55,
+        maxLife: 0.55,
+        isStar: mode === 'rainbow' || i % 2 === 0
+      });
+    }
+    if (particles.length > 260) particles.splice(0, particles.length - 260);
+  }
+
+  function fire() {
+    if (fireCd > 0) return;
+    fireCd = 0.12;
+    cannon.recoil = 14;
+    sfx.shoot();
+
+    const sx = cannon.x + Math.cos(cannon.angle) * cannon.len;
+    const sy = cannon.y + Math.sin(cannon.angle) * cannon.len;
+    // 真實飛行距離延遲：速度與視窗對角線比例相關
+    const speed = Math.max(520, Math.min(820, W * 0.68));
+
+    balls.push({
+      x: sx,
+      y: sy,
+      vx: Math.cos(cannon.angle) * speed,
+      vy: Math.sin(cannon.angle) * speed,
+      r: 9,
+      trailTimer: 0
+    });
+
+    for (let i = 0; i < 6; i++) {
+      const a = cannon.angle + (Math.random() - 0.5) * 0.75;
+      const s = Math.random() * 90 + 40;
+      particles.push({
+        x: sx, y: sy,
+        vx: Math.cos(a) * s,
+        vy: Math.sin(a) * s,
+        r: 3.5,
+        col: 'rgba(255,255,255,0.85)',
+        life: 0.3,
+        maxLife: 0.3,
+        isStar: false
+      });
+    }
+  }
+
+  function drawStar(x, y, r, col) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const a = i * (4 * Math.PI / 5) - Math.PI / 2;
+      if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    ctx.closePath();
+    ctx.fillStyle = col;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function update(dt) {
+    if (fireCd > 0) fireCd -= dt;
+    if (cannon.recoil > 0) cannon.recoil = Math.max(0, cannon.recoil - dt * 56);
+    if (combo > 0 && (comboTimer -= dt) <= 0) combo = 0;
+    if (buffTimer > 0) buffTimer = Math.max(0, buffTimer - dt);
+
+    // 高頻率補充目標，迅速填滿至 40 個
+    spawnTimer -= dt;
+    if (spawnTimer <= 0 && targets.length < MAX_TARGETS) {
+      const batch = targets.length < 30 ? 2 : 1;
+      for (let i = 0; i < batch; i++) spawnTarget(false);
+      spawnTimer = 0.14;
+    }
+
+    // 飄雪更新
+    for (const f of snow) {
+      f.y += f.vy * dt;
+      f.phase = (f.p += 1.1 * dt);
+      f.x += Math.sin(f.p) * 18 * dt;
+      if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; }
+      if (f.x > W + 6) f.x = -6;
+      if (f.x < -6) f.x = W + 6;
+    }
+
+    // 雪球飛行與碰撞檢測（含微重力拋物線）
+    for (let i = balls.length - 1; i >= 0; i--) {
+      const b = balls[i];
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.vy += 125 * dt;
+
+      b.trailTimer -= dt;
+      if (b.trailTimer <= 0) {
+        b.trailTimer = 0.025;
+        particles.push({
+          x: b.x, y: b.y,
+          vx: (Math.random() - 0.5) * 18,
+          vy: (Math.random() - 0.5) * 18,
+          r: 3.2,
+          col: 'rgba(255,255,255,0.68)',
+          life: 0.22,
+          maxLife: 0.22,
+          isStar: false
+        });
+      }
+
+      let hit = false;
+      for (let j = targets.length - 1; j >= 0; j--) {
+        const t = targets[j];
+        if (Math.hypot(b.x - t.x, b.y - t.y) <= b.r + t.r) {
+          hit = true;
+          combo++;
+          comboTimer = 3.2;
+
+          if (t.key === 'kid') {
+            buffTimer = 5;
+            sfx.buff();
+            burst(t.x, t.y, 'rainbow');
+            floaters.push({ x: t.x, y: t.y - 12, text: '×2 雙倍分數！(5s)', col: '#ffd166', life: 0.95, maxLife: 0.95 });
+          } else {
+            const comboBonus = Math.floor(combo / 5) * 5;
+            const isDouble = buffTimer > 0;
+            const gain = (t.p + comboBonus) * (isDouble ? 2 : 1);
+            score += gain;
+            if (score > best) {
+              best = score;
+              localStorage.setItem(STORE_KEY, best);
+            }
+            sfx.hit(combo);
+            burst(t.x, t.y, t.key === 'santa' ? 'gold' : 'normal');
+            floaters.push({
+              x: t.x,
+              y: t.y - 12,
+              text: isDouble ? `+${gain} ×2` : `+${gain}`,
+              col: isDouble ? '#ffd166' : (t.key === 'santa' ? '#ff9f1c' : '#ffffff'),
+              life: 0.75,
+              maxLife: 0.75
+            });
+          }
+          targets.splice(j, 1);
+          break;
+        }
+      }
+
+      if (hit || b.x < -30 || b.x > W + 30 || b.y < -30 || b.y > H + 30) {
+        if (!hit) {
+          // 砲彈飛出畫面且未命中任何目標：扣 10 分（最低為 0）、連擊歸零並顯示紅色 -10
+          score = Math.max(0, score - 10);
+          combo = 0;
+          comboTimer = 0;
+          sfx.miss();
+          const fx = Math.max(36, Math.min(W - 36, b.x));
+          const fy = Math.max(40, Math.min(H - 36, b.y));
+          floaters.push({ x: fx, y: fy, text: '-10', col: '#ff6b6b', life: 0.85, maxLife: 0.85 });
+          updateHud();
+        }
+        balls.splice(i, 1);
+      }
+    }
+
+    // 目標移動
+    for (let i = targets.length - 1; i >= 0; i--) {
+      const t = targets[i];
+      t.x += t.vx * dt;
+      t.phase += t.freq * dt;
+      t.y = t.baseY + Math.sin(t.phase) * t.wave;
+      if (t.x < -90 || t.x > W + 90) targets.splice(i, 1);
+    }
+
+    // 粒子更新
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 140 * dt;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    // 浮動加分文字更新
+    for (let i = floaters.length - 1; i >= 0; i--) {
+      const f = floaters[i];
+      f.y -= 48 * dt;
+      f.life -= dt;
+      if (f.life <= 0) floaters.splice(i, 1);
+    }
+
+    updateHud();
+  }
+
+  function draw(now) {
+    ctx.clearRect(0, 0, W, H);
+
+    // 星空
+    for (const s of stars) {
+      const alpha = 0.35 + 0.55 * Math.sin(now * 0.002 + s.p);
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 248, 220, ${alpha})`;
+      ctx.fill();
+    }
+
+    // 遠景雪山與前景雪地
+    ctx.fillStyle = '#0f2240';
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.86);
+    ctx.quadraticCurveTo(W * 0.28, H * 0.75, W * 0.58, H * 0.84);
+    ctx.quadraticCurveTo(W * 0.82, H * 0.76, W, H * 0.85);
+    ctx.lineTo(W, H);
+    ctx.lineTo(0, H);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#e6f0fa';
+    ctx.fillRect(0, H * 0.86, W, H * 0.14);
+
+    // 飄雪
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+    for (const f of snow) {
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 瞄準虛線
+    const dashLen = Math.min(200, Math.hypot(aim.x - cannon.x, aim.y - cannon.y));
+    ctx.save();
+    ctx.setLineDash([7, 9]);
+    ctx.strokeStyle = 'rgba(255, 209, 102, 0.38)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cannon.x, cannon.y);
+    ctx.lineTo(cannon.x + Math.cos(cannon.angle) * dashLen, cannon.y + Math.sin(cannon.angle) * dashLen);
+    ctx.stroke();
+    ctx.restore();
+
+    // 目標 Emoji
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const t of targets) {
+      ctx.font = `${Math.round(t.r * 1.75)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+      ctx.fillText(t.e, t.x, t.y);
+    }
+
+    // 雪球砲彈
+    for (const b of balls) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = '#bae6fd';
+      ctx.shadowBlur = 10;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 爆裂粒子
+    for (const p of particles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      if (p.isStar) drawStar(p.x, p.y, p.r * 1.25, p.col);
+      else {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = p.col;
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 雪球砲台
+    ctx.save();
+    ctx.translate(cannon.x, cannon.y);
+
+    ctx.save();
+    ctx.rotate(cannon.angle);
+    ctx.fillStyle = '#b91c1c';
+    ctx.strokeStyle = '#ffd166';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(-cannon.recoil, -13, cannon.len, 26, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ffd166';
+    ctx.fillRect(cannon.len - 10 - cannon.recoil, -16, 11, 32);
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.arc(0, 6, 26, Math.PI, 0);
+    ctx.closePath();
+    ctx.fillStyle = '#1b4332';
+    ctx.strokeStyle = '#ffd166';
+    ctx.lineWidth = 3;
+    ctx.fill();
+    ctx.stroke();
+    drawStar(0, -4, 7, '#ffd166');
+    ctx.restore();
+
+    // 浮動加分文字
+    ctx.textAlign = 'center';
+    for (const f of floaters) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, f.life / f.maxLife);
+      ctx.font = 'bold 20px "Fredoka","Noto Sans TC",sans-serif';
+      ctx.fillStyle = f.col;
+      ctx.shadowColor = 'rgba(0,0,0,0.6)';
+      ctx.shadowBlur = 4;
+      ctx.fillText(f.text, f.x, f.y);
+      ctx.restore();
+    }
+  }
+
+  function loop(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+    lastTime = now;
+    update(dt);
+    draw(now);
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('resize', resize);
+  canvas.addEventListener('mousemove', e => setAim(e.clientX, e.clientY));
+  canvas.addEventListener('mousedown', e => { setAim(e.clientX, e.clientY); fire(); });
+  canvas.addEventListener('touchstart', e => {
+    if (e.touches[0]) { setAim(e.touches[0].clientX, e.touches[0].clientY); fire(); }
+  }, { passive: true });
+  canvas.addEventListener('touchmove', e => {
+    if (e.touches[0]) setAim(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space') { e.preventDefault(); fire(); }
+  });
+
+  // 初始化
+  resize();
+  for (let i = 0; i < INIT_TARGETS; i++) spawnTarget(true);
+  updateHud();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
